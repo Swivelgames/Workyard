@@ -3,22 +3,22 @@ members = ["crates/core", "crates/git", "crates/state", "crates/application", "c
 resolver = "3"
 
 [workspace.package]
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Swivelgames/Workyard"
 publish = ["crates-io"]
 
 [workspace.dependencies]
-workyard-system = { version = "0.1.4", path = "crates/system" }
-workyard-core = { version = "0.1.4", path = "crates/core" }
-workyard-git = { version = "0.1.4", path = "crates/git" }
-workyard-state = { version = "0.1.4", path = "crates/state" }
-workyard-application = { version = "0.1.4", path = "crates/application" }
-trine = "0.0.2"
+workyard-system = { version = "0.1.5", path = "crates/system" }
+workyard-core = { version = "0.1.5", path = "crates/core" }
+workyard-git = { version = "0.1.5", path = "crates/git" }
+workyard-state = { version = "0.1.5", path = "crates/state" }
+workyard-application = { version = "0.1.5", path = "crates/application" }
+trine = "0.0.3"
 smol = "2.0.2"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 schemars = "1"
 atomicwrites = "0.4.4"
 sha2 = "0.11.0"

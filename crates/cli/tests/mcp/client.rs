@@ -14,6 +14,10 @@ pub(super) struct Client {
 
 impl Client {
 	pub(super) fn launch(cwd: &Path) -> Self {
+		Self::launch_with(cwd, &[])
+	}
+
+	pub(super) fn launch_with(cwd: &Path, options: &[&str]) -> Self {
 		let mut child = Command::new(env!("CARGO_BIN_EXE_workyard"))
 			.kill_on_drop(true)
 			.env("GIT_CONFIG_NOSYSTEM", "1")
@@ -21,6 +25,7 @@ impl Client {
 				"GIT_CONFIG_GLOBAL",
 				if cfg!(windows) { "NUL" } else { "/dev/null" },
 			)
+			.args(options)
 			.arg("mcp")
 			.current_dir(cwd)
 			.stdin(Stdio::piped())

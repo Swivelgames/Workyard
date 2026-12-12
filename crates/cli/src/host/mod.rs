@@ -1,5 +1,6 @@
 //! Host commands and presentation selection around the shared action catalog.
 use clap::{Arg, Command, error::ErrorKind};
+use clap_lex::OsStrExt;
 use std::ffi::OsString;
 use trine::{
 	Cancellation,
@@ -10,16 +11,38 @@ use trine::{
 };
 mod presentation;
 
+const MCP_COMMAND: &str = "mcp";
+const RPC_COMMAND: &str = "rpc";
+
+// Recognize launchers before parsing so even malformed startup arguments use stderr.
+pub(crate) fn protocol_requested(arguments: &[OsString]) -> bool {
+	let mut arguments = arguments.iter().skip(1);
+	while let Some(argument) = arguments.next() {
+		if argument == "--workspace" {
+			arguments.next();
+		} else if argument != "--json" && !argument.starts_with("--workspace=") {
+			return argument == MCP_COMMAND || argument == RPC_COMMAND;
+		}
+	}
+	false
+}
+
 pub(crate) fn run(mut arguments: Vec<OsString>, output: CliViewContext) -> Result<u8, Failure> {
 	let mut application = workyard_application::application()
 		.map_err(|error| Failure::message(FailureKind::ContractViolation, error.to_string()))?;
-	let settings = presentation::load(&application, &arguments)
-		.map_err(|error| Failure::new(FailureKind::InvalidInput, error))?;
+
+	let completing = completion::requested();
+	let settings = if completing || protocol_requested(&arguments) {
+		None
+	} else {
+		presentation::load(&application, &arguments)
+			.map_err(|error| Failure::new(FailureKind::InvalidInput, error))?
+	};
+	let default_brand = settings
+		.and_then(|identity| identity.display_name.as_ref())
+		.is_none();
 	if arguments.len() == 1 {
-		if settings
-			.and_then(|identity| identity.display_name.as_ref())
-			.is_none()
-		{
+		if default_brand {
 			write(
 				&output,
 				concat!("workyard ", env!("CARGO_PKG_VERSION"), "\n").as_bytes(),
@@ -27,15 +50,12 @@ pub(crate) fn run(mut arguments: Vec<OsString>, output: CliViewContext) -> Resul
 		}
 		arguments.push("--help".into());
 	}
-	if settings
-		.and_then(|identity| identity.display_name.as_ref())
-		.is_none()
-	{
+	if default_brand {
 		application.cli_heading(heading(&output.stdout));
 	}
 
 	let mut command = presentation::configure_help(command(&application));
-	if completion::requested() {
+	if completing {
 		let bytes = std::env::current_dir()
 			.ok()
 			.and_then(|cwd| completion::respond(command, arguments, &cwd).ok())
@@ -59,14 +79,17 @@ pub(crate) fn run(mut arguments: Vec<OsString>, output: CliViewContext) -> Resul
 	};
 
 	match matches.subcommand() {
-		Some(("mcp", _)) => {
-			reject_json(&arguments, "mcp")?;
-			mcp::run_stdio(&application, signal_cancellation()?)?;
-			Ok(0)
-		}
-		Some(("rpc", _)) => {
-			reject_json(&arguments, "rpc")?;
-			rpc::run_stdio(&application, signal_cancellation()?)?;
+		Some((transport @ (MCP_COMMAND | RPC_COMMAND), _)) => {
+			application
+				.configure_server(&matches)
+				.map_err(|error| Failure::new(FailureKind::InvalidInput, error))?;
+
+			let cancellation = signal_cancellation()?;
+			if transport == MCP_COMMAND {
+				mcp::run_stdio(&application, cancellation)?;
+			} else {
+				rpc::run_stdio(&application, cancellation)?;
+			}
 			Ok(0)
 		}
 		Some(("completion", matches)) => {
@@ -99,8 +122,8 @@ fn command(application: &Application) -> Command {
 	let completion = Command::new("completion")
 		.about("Print a shell completion script")
 		.arg(shell);
-	let mcp = Command::new("mcp").about("Serve agent tools over standard input/output");
-	let rpc = Command::new("rpc").about("Serve JSON-RPC over standard input/output");
+	let mcp = Command::new(MCP_COMMAND).about("Serve agent tools over standard input/output");
+	let rpc = Command::new(RPC_COMMAND).about("Serve JSON-RPC over standard input/output");
 
 	application
 		.cli_command()

@@ -125,6 +125,30 @@ fn discovers_workspace_tools_with_native_workspace_paths() {
 }
 
 #[test]
+fn launcher_workspace_defaults_only_calls_that_omit_it() {
+	let fixture = tempfile::tempdir().unwrap();
+	let root = fixture.path().canonicalize().unwrap();
+	let default = root.join("default");
+	let explicit = root.join("explicit");
+	init_workspace(&default);
+	init_workspace(&explicit);
+
+	let mut client = Client::launch_with(&root, &["--workspace", "default"]);
+	for (input, workspace) in [
+		(json!({}), &default),
+		(json!({"workspace":"explicit"}), &explicit),
+		(json!({}), &default),
+	] {
+		let result = client.call("list", input);
+		assert_eq!(
+			result["structuredContent"]["tasks_root"],
+			json!(workspace.join("tasks"))
+		);
+	}
+	client.close();
+}
+
+#[test]
 fn retired_pull_options_are_rejected_before_tool_execution() {
 	let fixture = tempfile::tempdir().unwrap();
 	let mut client = Client::launch(fixture.path());
@@ -243,7 +267,12 @@ fn damaged_records_and_workspace_metadata_remain_inspectable() {
 #[test]
 fn json_flag_cannot_put_cli_output_on_the_mcp_transport() {
 	let fixture = tempfile::tempdir().unwrap();
-	for args in [["mcp", "--json"], ["--json", "mcp"]] {
+	for args in [
+		vec!["mcp", "--json"],
+		vec!["--json", "mcp"],
+		vec!["--workspace", ".", "mcp", "--json"],
+		vec!["--workspace=.", "--json", "mcp"],
+	] {
 		let output = workyard(fixture.path(), &args);
 		assert!(!output.status.success());
 		assert!(output.stdout.is_empty());

@@ -16,8 +16,7 @@ fn main() -> ExitCode {
 	let arguments: Vec<OsString> = std::env::args_os().collect();
 	let output = CliViewContext::default();
 	// Protocol clients own stdout even when startup fails before Clap finishes parsing.
-	let command = arguments.iter().skip(1).find(|arg| *arg != "--json");
-	let json = json_requested(&arguments) && command.is_none_or(|arg| arg != "mcp" && arg != "rpc");
+	let json = json_requested(&arguments) && !host::protocol_requested(&arguments);
 	match host::run(arguments, output.clone()) {
 		Ok(code) => ExitCode::from(code),
 		Err(error) => {

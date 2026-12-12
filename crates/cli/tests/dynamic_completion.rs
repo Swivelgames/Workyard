@@ -151,6 +151,20 @@ fn explicit_placement_after_cursor_and_missing_context_are_quiet() {
 			query(
 				root.path(),
 				shell,
+				3,
+				&[
+					"workyard".as_ref(),
+					workspace_option.as_ref(),
+					"amend".as_ref(),
+					"fix/".as_ref()
+				]
+			),
+			["fix/one"]
+		);
+		assert_eq!(
+			query(
+				root.path(),
+				shell,
 				2,
 				&[
 					"workyard".as_ref(),

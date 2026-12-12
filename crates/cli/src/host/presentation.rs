@@ -2,17 +2,11 @@
 use clap::Command;
 use clap_lex::OsStrExt;
 use std::{ffi::OsString, io, path::Path};
-use trine::{
-	Application,
-	cli::{completion, output_mode::json_requested},
-};
+use trine::{Application, cli::output_mode::json_requested};
 use workyard_application::identity::Identity;
 
 pub(super) fn load(app: &Application, args: &[OsString]) -> io::Result<Option<&'static Identity>> {
-	if json_requested(args)
-		|| completion::requested()
-		|| args.get(1).is_some_and(|arg| arg == "rpc" || arg == "mcp")
-	{
+	if json_requested(args) {
 		return Ok(None);
 	}
 
@@ -53,20 +47,27 @@ fn init_settings(app: &Application, args: &[OsString]) -> Option<(std::path::Pat
 // Read just the native workspace selector before Clap produces help or diagnostics.
 fn selected_workspace(args: &[OsString]) -> Option<&Path> {
 	let mut args = args.iter().skip(1).take_while(|word| *word != "--");
+	let mut selected = None;
 	while let Some(word) = args.next() {
 		if word == "--workspace" {
-			return args.next().map(Path::new);
-		}
-		if let Some(path) = word.as_os_str().strip_prefix("--workspace=") {
-			return Some(Path::new(path));
+			selected = args.next().map(Path::new);
+		} else if let Some(path) = word.as_os_str().strip_prefix("--workspace=") {
+			selected = Some(Path::new(path));
 		}
 	}
-	None
+	selected
 }
 
 pub(super) fn configure_help(command: Command) -> Command {
 	command
 		.bin_name(Identity::prefix().to_owned())
+		.mut_args(|arg| {
+			if Identity::managed() && arg.get_long() == Some("workspace") {
+				arg.hide(true)
+			} else {
+				arg
+			}
+		})
 		.mut_subcommands(|sub| {
 			let init = sub.get_name() == "init";
 			let sub = if init {

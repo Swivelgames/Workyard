@@ -48,6 +48,8 @@ fn hidden_settings_survive_reinitialization_and_shape_cli_help() {
 	let help = run(root, &["list", "--help"]);
 	assert!(help.contains("Usage: example task list"), "{help}");
 	assert!(!help.contains("--workspace"), "{help}");
+	let help = run(root, &["--help"]);
+	assert!(!help.contains("--workspace"), "{help}");
 	let result = run(root, &["list", "--json"]);
 	serde_json::from_str::<serde_json::Value>(&result).unwrap();
 	assert!(!result.contains("example task"));

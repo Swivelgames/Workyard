@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{
 	collections::BTreeMap,
 	fs,
-	io::Write,
+	io::{BufRead, BufReader, Write},
 	path::{Path, PathBuf},
 	process::{Command, Stdio},
 };
@@ -180,6 +180,84 @@ fn explicit_workspace_selects_tasks_and_reports_unknown_task_without_writes() {
 		"{unknown}"
 	);
 	assert_eq!(before, snapshot(fixture.path()));
+}
+
+#[test]
+fn launcher_workspace_defaults_only_rpc_calls_that_omit_it() {
+	let fixture = tempfile::tempdir().unwrap();
+	let root = fixture.path().canonicalize().unwrap();
+	let default = root.join("default");
+	let explicit = root.join("explicit");
+	init_workspace(&default);
+	init_workspace(&explicit);
+
+	let mut child = Command::new(env!("CARGO_BIN_EXE_workyard"))
+		.current_dir(&root)
+		.args(["--workspace", "default", "rpc"])
+		.stdin(Stdio::piped())
+		.stdout(Stdio::piped())
+		.spawn()
+		.unwrap();
+	let mut input = child.stdin.take().unwrap();
+	let mut replies = BufReader::new(child.stdout.take().unwrap());
+
+	for (id, arguments, workspace) in [
+		(1, json!({}), &default),
+		(2, json!({"workspace":"explicit"}), &explicit),
+		(3, json!({}), &default),
+	] {
+		let request = json!({
+			"jsonrpc":"2.0",
+			"id":id,
+			"method":"invoke",
+			"params":{"action":["list"],"input":arguments}
+		});
+		writeln!(input, "{request}").unwrap();
+		let mut line = String::new();
+		replies.read_line(&mut line).unwrap();
+		let reply: Value = serde_json::from_str(&line).unwrap();
+
+		assert_eq!(reply["id"], id);
+		assert_eq!(
+			reply["result"]["tasks_root"],
+			json!(workspace.join("tasks"))
+		);
+	}
+	drop(input);
+	assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn action_workspace_overrides_the_cli_root_workspace() {
+	let fixture = tempfile::tempdir().unwrap();
+	let root = fixture.path().canonicalize().unwrap();
+	let default = root.join("default");
+	let explicit = root.join("explicit");
+	init_workspace(&default);
+	init_workspace(&explicit);
+
+	for (args, workspace) in [
+		(vec!["--workspace", "default", "list", "--json"], &default),
+		(
+			vec![
+				"--workspace",
+				"default",
+				"list",
+				"--workspace",
+				"explicit",
+				"--json",
+			],
+			&explicit,
+		),
+	] {
+		let output = workyard(&root, &args);
+		assert_ok(&output);
+		let reply: Value = serde_json::from_slice(&output.stdout).unwrap();
+		assert_eq!(
+			reply["result"]["tasks_root"],
+			json!(workspace.join("tasks"))
+		);
+	}
 }
 
 #[test]

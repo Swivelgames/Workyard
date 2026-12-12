@@ -253,6 +253,10 @@ branches and cannot restore discarded files.
 ## RPC
 
 Run `workyard rpc` and exchange newline-delimited JSON-RPC 2.0 on stdin/stdout.
+To set a default for workspace actions, launch `workyard --workspace /work/payments rpc`.
+Set `input.workspace` on any of those calls to select a different workspace for
+that call. The `init` action uses `directory` to choose where to initialize.
+
 Pass empty input to initialize the host’s current directory. Wait for the init
 response before sending commands that depend on the workspace.
 
@@ -290,6 +294,11 @@ Configure an agent client to launch `workyard mcp` over stdio. Clients with an
 	}
 }
 ```
+
+To set a default for workspace tools, use `["--workspace", "/work/payments", "mcp"]`
+for the launcher arguments. Pass an explicit `workspace` to a tool to select a
+different workspace for that call. The `init` tool takes `directory` for its
+initialization destination.
 
 The host negotiates MCP revision `2025-11-25`. Four tools read workspace state.
 

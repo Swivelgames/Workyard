@@ -157,7 +157,12 @@ fn display_commands_stay_plain_and_json_rejects_transports_and_scripts() {
 		assert_ok(&output);
 		assert!(serde_json::from_slice::<Value>(&output.stdout).is_err());
 	}
-	for args in [["--json", "rpc"], ["rpc", "--json"]] {
+	for args in [
+		vec!["--json", "rpc"],
+		vec!["rpc", "--json"],
+		vec!["--workspace", ".", "rpc", "--json"],
+		vec!["--workspace=.", "--json", "rpc"],
+	] {
 		let output = workyard(root.path(), &args);
 		assert!(!output.status.success());
 		assert!(output.stdout.is_empty());
