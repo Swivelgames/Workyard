@@ -195,18 +195,18 @@ fn recovery_repairs_unique_manually_renamed_task_child_and_preserves_membership(
 	let root = fixture.path().join("workspace");
 	init_workspace(&root);
 	create(&root, &source);
-	let destination = root.join("tasks/feat/task/renamed");
+	let relative: PathBuf = ["tasks", "feat", "task", "renamed"].iter().collect();
+	let destination = root.join(&relative);
 	fs::rename(root.join("tasks/feat/task/api"), &destination).unwrap();
 	fs::write(destination.join("file"), "authored edits").unwrap();
 
 	let output = workyard(&root, &["status", "feat/task"]);
 	assert_ok(&output);
 	let body = human_body(&output);
-	let relative = destination.strip_prefix(&root).unwrap();
 	assert!(
 		body.contains(&format!(
 			"api moved to {}. Git link needs repair.",
-			text(relative)
+			text(&relative)
 		)),
 		"{body}"
 	);

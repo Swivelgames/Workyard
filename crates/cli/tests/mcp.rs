@@ -283,3 +283,29 @@ fn json_flag_cannot_put_cli_output_on_the_mcp_transport() {
 		);
 	}
 }
+
+#[test]
+fn observation_rejections_have_the_same_payload_in_cli_json_and_mcp() {
+	let fixture = tempfile::tempdir().unwrap();
+	let root = fixture.path();
+	init_workspace(root);
+	fs::write(root.join(".workyard/workspace.json"), "invalid json").unwrap();
+	let mut client = Client::launch(root);
+
+	for action in ["list", "status"] {
+		let output = workyard(root, &["--json", action]);
+		let cli: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+		let tool = client.call(action, json!({}));
+		let payload = &cli["result"];
+
+		assert_eq!(output.status.code(), Some(1));
+		assert_eq!(cli["exit_code"], 1);
+		assert!(cli["error"].is_null());
+		assert_eq!(tool["isError"], true);
+		assert_eq!(tool["structuredContent"], *payload);
+		assert_eq!(payload["problem"]["code"], "damaged_state");
+		assert_eq!(payload["tasks"], json!([]));
+		assert_eq!(payload.as_object().unwrap().len(), 6);
+	}
+	client.close();
+}

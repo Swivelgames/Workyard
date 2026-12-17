@@ -450,9 +450,16 @@ fn explicit_workspace_precedes_ancestor_state_and_invalid_existing_state_is_not_
 	assert_eq!(before, snapshot(fixture.path()));
 	fs::write(root.join(".workyard/workspace.json"), "bad").unwrap();
 	let before = snapshot(fixture.path());
-	let result = rpc(&root, "list", json!({}));
-	assert_eq!(result["error"]["data"]["problem"]["code"], "damaged_state");
-	assert_eq!(before, snapshot(fixture.path()));
+	for action in ["list", "status"] {
+		let output = workyard(&root, &["--json", action]);
+		let cli: Value = serde_json::from_slice(&output.stdout).unwrap();
+		let result = rpc(&root, action, json!({}));
+		let failure = &result["error"]["data"];
+
+		assert_eq!(failure["problem"]["code"], "damaged_state");
+		assert_eq!(*failure, cli["result"]);
+		assert_eq!(before, snapshot(fixture.path()));
+	}
 }
 
 #[test]
@@ -924,6 +931,10 @@ fn status_displays_the_checkout_when_git_storage_is_separate() {
 
 	let status = rpc(&root, "status", json!({"task":"feat/separate"}));
 	let current = &status["result"]["tasks"][0]["current"][0];
-	assert_eq!(current["backing_repo"], json!(common));
+	let backing = Path::new(current["backing_repo"].as_str().unwrap());
+	assert_eq!(
+		backing.canonicalize().unwrap(),
+		common.canonicalize().unwrap()
+	);
 	assert!(current.get("repository_source").is_none());
 }

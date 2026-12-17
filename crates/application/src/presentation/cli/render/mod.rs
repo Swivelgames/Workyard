@@ -19,4 +19,4 @@ pub(crate) use style::{Style, Tone, text};
 pub(crate) use table::{ParticipantRow, StatusParticipantRow};
 pub(crate) use tag::TaskTag;
 pub(crate) use terminal::{MessageScope, Terminal};
-pub(crate) use workspace::{guidance as workspace_guidance, separate};
+pub(crate) use workspace::{guidance as workspace_guidance, observation_failure, separate};

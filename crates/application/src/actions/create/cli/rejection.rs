@@ -114,12 +114,7 @@ async fn existing_task(terminal: &mut Terminal, outcome: &CreateOutcome) {
 
 	let observation = match observation {
 		Ok(observation) if !observation.tasks.is_empty() => observation,
-		Err(observation)
-			if observation
-				.problem
-				.as_ref()
-				.is_none_or(|problem| problem.code != "task_unknown") =>
-		{
+		Err(failure) if failure.problem.code != "task_unknown" => {
 			task_name_in_use(terminal);
 			return;
 		}

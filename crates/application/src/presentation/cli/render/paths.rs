@@ -53,6 +53,15 @@ impl Paths {
 }
 
 fn relative(base: &Path, path: &Path) -> Option<PathBuf> {
+	// Git may omit the verbatim prefix that Windows returns when resolving
+	// the workspace. Simplify only when comparing the original roots fails.
+	#[cfg(windows)]
+	let (base, path) = if base.components().next() == path.components().next() {
+		(base, path)
+	} else {
+		(dunce::simplified(base), dunce::simplified(path))
+	};
+
 	let base: Vec<_> = base.components().collect();
 	let target: Vec<_> = path.components().collect();
 	if base.first() != target.first() {

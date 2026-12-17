@@ -26,3 +26,7 @@ tempfile = "3"
 ctrlc = "3"
 unicode-width = "0.2"
 process-wrap = { version = "10.0.1", default-features = false, features = ["std", "process-group", "job-object", "creation-flags"] }
+
+[patch.crates-io]
+# Use the reviewed Trine revision until its payload mapper is available on crates.io.
+trine = { git = "ssh://git@gitlab.com/metarepo/trine.git", rev = "e60bcb555e063b0d3a8999d2a20bb667a3797b3b" }

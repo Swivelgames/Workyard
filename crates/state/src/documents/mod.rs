@@ -1,6 +1,7 @@
-use atomicwrites::{AllowOverwrite, AtomicFile};
+mod replacement;
+
 use serde::{Serialize, de::DeserializeOwned};
-use std::{fs, io::Write, path::Path};
+use std::{fs, path::Path};
 use workyard_core::Problem;
 
 pub(crate) fn read_versioned<T: DeserializeOwned>(path: &Path) -> Result<T, Problem> {
@@ -74,25 +75,19 @@ pub(crate) fn publish(path: &Path, record: &impl Serialize) -> Result<(), Proble
 }
 
 pub(crate) fn publish_bytes(path: &Path, bytes: &[u8]) -> Result<(), Problem> {
-	let result = AtomicFile::new(path, AllowOverwrite).write(|file| {
-		file.write_all(bytes)?;
-		file.sync_all()
-	});
-	if let Err(error) = result {
-		// Atomic replacement can succeed before durability reporting fails.
-		let visible = fs::read(path).ok().as_deref() == Some(bytes);
-		let message = format!(
-			"Could not confirm durable publication at {path:?} \
-			(expected bytes visible: {visible}): {error}"
-		);
-		let remedy = format!(
-			"Inspect {path:?} and the evidence directory alongside it. \
-			Preserve existing worktrees; do not rerun create."
-		);
-		return Err(
-			Problem::new(workyard_core::ProblemCode::PublicationUncertain, message).remedy(remedy),
-		);
-	}
+	let Err(error) = replacement::publish(path, bytes) else {
+		return Ok(());
+	};
 
-	Ok(())
+	// A replacement can become visible before its durability is confirmed.
+	let visible = fs::read(path).ok().as_deref() == Some(bytes);
+	let message = format!(
+		"Could not confirm durable publication at {path:?} \
+		(expected bytes visible: {visible}): {error}"
+	);
+	let remedy = format!(
+		"Inspect {path:?} and the evidence directory alongside it. \
+		Preserve existing worktrees; do not rerun create."
+	);
+	Err(Problem::new(workyard_core::ProblemCode::PublicationUncertain, message).remedy(remedy))
 }

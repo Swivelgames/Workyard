@@ -4,7 +4,7 @@ mod cli;
 mod contract;
 mod input;
 
-use crate::{contracts::Progress, presentation::cli::exit_status};
+use crate::{contracts::Progress, observation, presentation::cli::exit_status};
 use trine::{
 	Action, RegistrationError,
 	application::{CliBinding, Entry},
@@ -15,19 +15,20 @@ pub use action::status;
 pub use contract::StatusOutcome;
 pub use input::StatusInput;
 
-type StatusEntry = Entry<StatusInput, StatusOutcome, StatusOutcome, Progress>;
+type StatusEntry = Entry<StatusInput, StatusOutcome, observation::ObservationFailure, Progress>;
 
 pub(crate) fn build_entry() -> Result<StatusEntry, RegistrationError> {
 	let handler = Action::new(
 		"status",
 		"Check participant worktrees for changes or problems",
-		action::status,
+		action::execute,
 	)?;
 	let cli = CliBinding::new(cli::bindings());
 	let rpc = StructuredBinding::serde();
 	let mcp = StructuredBinding::serde();
 
 	Ok(Entry::new(handler)
+		.map_payload(observation::map_payload)
 		.cli(
 			cli,
 			|output| Ok(cli::StatusView { output }),

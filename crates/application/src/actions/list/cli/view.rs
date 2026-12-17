@@ -1,5 +1,6 @@
 use super::super::ListOutcome;
 use crate::contracts::Progress;
+use crate::observation::ObservationFailure;
 use crate::observation::{Condition, Observation};
 use crate::presentation::cli::render::{
 	MessageScope, TaskTag, Terminal, separate, workspace_guidance,
@@ -11,16 +12,18 @@ pub struct ListView {
 	pub output: CliViewContext,
 }
 
-impl View<ListOutcome, ListOutcome, Progress> for ListView {
+impl View<ListOutcome, ObservationFailure, Progress> for ListView {
 	type Completion = ();
 	type Error = io::Error;
 
-	async fn finish(&mut self, result: &Result<ListOutcome, ListOutcome>) -> io::Result<()> {
-		let outcome = match result {
-			Ok(outcome) | Err(outcome) => &outcome.0,
-		};
+	async fn finish(&mut self, result: &Result<ListOutcome, ObservationFailure>) -> io::Result<()> {
 		let mut terminal = Terminal::for_output(&self.output.stdout);
-		list(&mut terminal, outcome);
+		match result {
+			Ok(outcome) => list(&mut terminal, &outcome.0),
+			Err(failure) => {
+				crate::presentation::cli::render::observation_failure(&mut terminal, failure)
+			}
+		}
 		self.output.stdout.write_all(terminal.output.as_bytes())?;
 
 		Ok(())

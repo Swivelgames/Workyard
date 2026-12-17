@@ -470,12 +470,15 @@ fn zsh_metadata_names_task_groups_without_changing_values() {
 
 		let text = String::from_utf8(output.stdout).unwrap();
 		let fields: Vec<_> = text.lines().collect();
-		assert_eq!(&fields[..3], ["Tasks", "fix/one", "api"]);
+		let (rows, remainder) = fields.as_chunks::<3>();
 		assert!(
-			fields
-				.chunks_exact(3)
-				.any(|row| row[0] == "Options" && row[1] == "--help" && !row[2].is_empty())
+			remainder.is_empty(),
+			"incomplete completion row: {remainder:?}"
 		);
+		assert_eq!(rows.first(), Some(&["Tasks", "fix/one", "api"]));
+		assert!(rows.iter().any(|[group, value, description]| {
+			*group == "Options" && *value == "--help" && !description.is_empty()
+		}));
 	}
 
 	assert_eq!(files(&state), before);

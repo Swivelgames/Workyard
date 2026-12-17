@@ -1065,8 +1065,7 @@ dependencies = [
 [[package]]
 name = "trine"
 version = "0.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e78d6cfdea513864a90cf47597cc334c70610f600ed085da413d0fc100d18390"
+source = "git+ssh://git@gitlab.com/metarepo/trine.git?rev=e60bcb555e063b0d3a8999d2a20bb667a3797b3b#e60bcb555e063b0d3a8999d2a20bb667a3797b3b"
 dependencies = [
  "async-channel",
  "async-io",
@@ -1369,6 +1368,7 @@ name = "workyard-application"
 version = "0.1.5"
 dependencies = [
  "atomicwrites",
+ "dunce",
  "libc",
  "schemars",
  "serde",
@@ -1416,6 +1416,7 @@ dependencies = [
  "sha2",
  "smol",
  "tempfile",
+ "windows-sys 0.61.2",
  "workyard-core",
  "workyard-system",
 ]

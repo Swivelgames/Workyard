@@ -1,4 +1,4 @@
-use super::{Observation, Selection};
+use super::{Observation, ObservationFailure, Selection};
 use crate::{contracts::Progress, guidance::workspace as guidance};
 use std::path::Path;
 use trine::{InvocationContext, NativePath};
@@ -9,7 +9,7 @@ pub(crate) async fn read(
 	workspace: Option<NativePath>,
 	selection: Selection,
 	context: InvocationContext<Progress>,
-) -> Result<Observation, Observation> {
+) -> Result<Observation, ObservationFailure> {
 	let result = observe(
 		task.as_deref(),
 		workspace.as_ref().map(NativePath::as_path),
@@ -17,11 +17,8 @@ pub(crate) async fn read(
 		context,
 	)
 	.await;
-	let mut observation = result.map_err(|problem| Observation {
-		problem: Some(problem.into()),
-		explicit_workspace: workspace.clone(),
-		..Observation::default()
-	})?;
+	let mut observation =
+		result.map_err(|problem| ObservationFailure::new(problem, workspace.clone()))?;
 	observation.explicit_workspace = workspace;
 	Ok(observation)
 }

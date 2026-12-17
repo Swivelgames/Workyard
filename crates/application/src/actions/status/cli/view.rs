@@ -1,5 +1,6 @@
 use super::super::StatusOutcome;
 use crate::contracts::Progress;
+use crate::observation::ObservationFailure;
 use crate::presentation::cli::render::{Terminal, Tone, separate, workspace_guidance};
 use std::{fmt::Write, io};
 use trine::{application::CliViewContext, view::View};
@@ -8,16 +9,21 @@ pub struct StatusView {
 	pub output: CliViewContext,
 }
 
-impl View<StatusOutcome, StatusOutcome, Progress> for StatusView {
+impl View<StatusOutcome, ObservationFailure, Progress> for StatusView {
 	type Completion = ();
 	type Error = io::Error;
 
-	async fn finish(&mut self, result: &Result<StatusOutcome, StatusOutcome>) -> io::Result<()> {
-		let outcome = match result {
-			Ok(outcome) | Err(outcome) => outcome,
-		};
+	async fn finish(
+		&mut self,
+		result: &Result<StatusOutcome, ObservationFailure>,
+	) -> io::Result<()> {
 		let mut terminal = Terminal::for_output(&self.output.stdout);
-		status(&mut terminal, outcome);
+		match result {
+			Ok(outcome) => status(&mut terminal, outcome),
+			Err(failure) => {
+				crate::presentation::cli::render::observation_failure(&mut terminal, failure)
+			}
+		}
 		self.output.stdout.write_all(terminal.output.as_bytes())?;
 
 		Ok(())

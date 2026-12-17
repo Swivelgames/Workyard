@@ -11,15 +11,12 @@ pub(crate) fn registered_path(path: PathBuf, recorded: &Path) -> PathBuf {
 }
 
 pub(crate) fn same_path(left: &Path, right: &Path) -> bool {
-	if left == right {
-		return true;
-	}
+	let same = left == right;
+
 	#[cfg(windows)]
-	{
-		same_windows_location(left, right)
-	}
-	#[cfg(not(windows))]
-	false
+	let same = same || same_windows_location(left, right);
+
+	same
 }
 
 #[cfg(windows)]

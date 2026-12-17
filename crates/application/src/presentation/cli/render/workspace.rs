@@ -37,3 +37,18 @@ pub(crate) fn guidance(
 		terminal.problem_in_workspace(MessageScope::Workspace, problem, workspace);
 	}
 }
+
+pub(crate) fn observation_failure(
+	terminal: &mut Terminal,
+	failure: &crate::observation::ObservationFailure,
+) {
+	guidance(
+		terminal,
+		None,
+		Some(&failure.problem),
+		failure
+			.explicit_workspace
+			.as_ref()
+			.map(trine::NativePath::as_path),
+	);
+}
