@@ -1064,8 +1064,9 @@ dependencies = [
 
 [[package]]
 name = "trine"
-version = "0.0.3"
-source = "git+ssh://git@gitlab.com/metarepo/trine.git?rev=e60bcb555e063b0d3a8999d2a20bb667a3797b3b#e60bcb555e063b0d3a8999d2a20bb667a3797b3b"
+version = "0.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d0861dc34bcb379cae8b261001c9aa5ff0a40e45c214d5caf02033cb862e839c"
 dependencies = [
  "async-channel",
  "async-io",
@@ -1347,7 +1348,7 @@ dependencies = [
 
 [[package]]
 name = "workyard"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "clap",
  "clap_lex",
@@ -1365,7 +1366,7 @@ dependencies = [
 
 [[package]]
 name = "workyard-application"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "atomicwrites",
  "dunce",
@@ -1385,14 +1386,14 @@ dependencies = [
 
 [[package]]
 name = "workyard-core"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "smol",
 ]
 
 [[package]]
 name = "workyard-git"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "cap-primitives",
  "dunce",
@@ -1408,7 +1409,7 @@ dependencies = [
 
 [[package]]
 name = "workyard-state"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "atomicwrites",
  "serde",
@@ -1423,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "workyard-system"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "smol",
  "tempfile",
